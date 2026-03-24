@@ -1,0 +1,43 @@
+name: Mac 雲端瘦身作業 (Thin Framework)
+
+on: 
+  workflow_dispatch: # 允許我們手動點擊按鈕執行
+
+jobs:
+  thin_framework:
+    runs-on: macos-latest # 🌟 召喚一台免費的最新版 Mac 蘋果電腦
+
+    steps:
+      - name: 📥 抓取代碼
+        uses: actions/checkout@v4
+
+      - name: ✂️ 執行 lipo 瘦身與清理手術
+        run: |
+          echo "解壓縮 Framework..."
+          unzip UnityAds.zip
+          
+          echo "進入 Framework 檢查原始架構..."
+          cd UnityAds.framework
+          file UnityAds
+          
+          echo "開始抽離純 arm64 架構..."
+          lipo UnityAds -thin arm64 -output UnityAds_arm64
+          
+          echo "替換原本的胖檔案..."
+          mv UnityAds_arm64 UnityAds
+          chmod +x UnityAds
+          
+          echo "清理會讓 zsign 崩潰的開發者垃圾檔案..."
+          rm -rf Headers
+          rm -rf Modules
+          rm -rf _CodeSignature
+          
+          cd ..
+          echo "重新打包成乾淨的 zip..."
+          zip -r -X UnityAds_arm64_pure.zip UnityAds.framework
+
+      - name: 📤 導出瘦身完成的檔案
+        uses: actions/upload-artifact@v4
+        with:
+          name: UnityAds_Clean_iOS_Arm64
+          path: UnityAds_arm64_pure.zip
